@@ -51,7 +51,6 @@ def user_id(doc):
     return devices
 
 
-@frappe.whitelist()
 def send_push_notification(doc, event):
     devices = user_id(doc)
     for device in devices:
@@ -71,7 +70,6 @@ def convert_message(message):
     return cleanmessage
 
 
-@frappe.whitelist()
 def process_notification(token, doc):
     app = initialize_firebase_pusher(doc, None, True)
     body = ""
