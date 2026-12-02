@@ -6,7 +6,8 @@
  "engine": "InnoDB",
  "field_order": [
   "device_user",
-  "device_token"
+  "device_token",
+  "app_name"
  ],
  "fields": [
   {
@@ -27,11 +28,20 @@
    "label": "Device User",
    "options": "User",
    "reqd": 1
+  },
+  {
+   "fieldname": "app_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "App Name",
+   "read_only": 1,
+   "description": "The app that registered this phone (e.g. Domino Connect, Unycode Receipts)."
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2024-10-27 01:49:34.446115",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ffcm Pusher",
  "name": "FFCM Device",
