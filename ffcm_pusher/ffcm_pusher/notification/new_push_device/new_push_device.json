@@ -1,0 +1,28 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "creation": "2024-10-27 00:29:32.712449",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "FFCM Device",
+ "enabled": 1,
+ "event": "New",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "Hi {{ frappe.db.get_value(\"User\", doc.device_user, \"first_name\") or \"there\" }},\n\nPush notifications from **{{ doc.app_name }}** are now on for this phone.\n\n{{ frappe.db.get_single_value(\"FFCM Settings\", \"welcome_message\") or \"\" }}\n\nIf this wasn't you, sign out of {{ doc.app_name }} on that phone or turn off push in its settings.",
+ "message_type": "Markdown",
+ "modified": "2026-12-02 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ffcm Pusher",
+ "name": "New Push Device",
+ "owner": "Administrator",
+ "recipients": [
+  {
+   "receiver_by_document_field": "device_user"
+  }
+ ],
+ "send_system_notification": 1,
+ "send_to_all_assignees": 0,
+ "subject": "Welcome to {{ doc.app_name }}"
+}

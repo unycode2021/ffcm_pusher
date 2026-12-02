@@ -8,7 +8,10 @@
   "project_id",
   "api_version",
   "web_api_key",
-  "google_auth_file"
+  "google_auth_file",
+  "welcome_section",
+  "app_name",
+  "welcome_message"
  ],
  "fields": [
   {
@@ -34,12 +37,29 @@
    "fieldtype": "Attach",
    "label": "Google Auth File",
    "reqd": 1
+  },
+  {
+   "fieldname": "welcome_section",
+   "fieldtype": "Section Break",
+   "label": "Welcome email"
+  },
+  {
+   "fieldname": "app_name",
+   "fieldtype": "Data",
+   "label": "App Name",
+   "description": "Used in the welcome email when a phone registers for push, unless the app sends its own name. Blank: the site's app name."
+  },
+  {
+   "fieldname": "welcome_message",
+   "fieldtype": "Small Text",
+   "label": "Welcome Message",
+   "description": "Optional extra paragraph for the welcome email."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2024-10-26 19:30:13.316642",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ffcm Pusher",
  "name": "FFCM Settings",
