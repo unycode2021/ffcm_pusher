@@ -51,17 +51,26 @@ def user_id(doc):
     return devices
 
 
+# Firebase answers these when a phone's token is no longer usable (app uninstalled or reinstalled, token rotated,
+# or a token from another Firebase project). Such a device will never receive anything again, so it is removed.
+GONE_ERRORS = (messaging.UnregisteredError, messaging.SenderIdMismatchError)
+
+
 def send_push_notification(doc, event):
-    devices = user_id(doc)
-    for device in devices:
-        fcm_log.debug(f"Sending Notifcation for {device.device_user}")
-        enqueue(
-            process_notification,
-            queue="default",
-            now=True,
-            token=device.device_token,
-            doc=doc,
-        )
+    """Push to every registered phone of doc.for_user, each on its own: one dead phone must not stop the others.
+
+    Returns how many phones Firebase accepted it for.
+    """
+    sent = 0
+    for device in user_id(doc):
+        fcm_log.debug(f"Sending notification for {device.device_user} to device {device.name}")
+        try:
+            if process_notification(device.device_token, doc, device=device.name):
+                sent += 1
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), f"FFCM push to {device.device_user} ({device.name})")
+    fcm_log.debug(f"{doc.name}: sent to {sent} of the user's phones")
+    return sent
 
 
 def convert_message(message):
@@ -70,8 +79,10 @@ def convert_message(message):
     return cleanmessage
 
 
-def process_notification(token, doc):
-    app = initialize_firebase_pusher(doc, None, True)
+def process_notification(token, doc, device=None):
+    """Send doc to one token. True when Firebase accepted it; False when it didn't (logged, and a gone device
+    is removed). Never raises for a Firebase error, so a caller looping over phones keeps going."""
+    initialize_firebase_pusher(doc, None, True)
     body = ""
     data = doc.data and doc.data["1"] or None
     if doc.message:
@@ -84,7 +95,26 @@ def process_notification(token, doc):
 
     try:
         response = messaging.send(message, dry_run=doc.dry_run)
-        frappe.msgprint(f"Successfully sent message: {response}")
+    except GONE_ERRORS as e:
+        fcm_log.debug(f"Device {device or token[:12]} is gone ({type(e).__name__}); removing it")
+        _remove_device(token, device)
+        return False
     except Exception as e:
-        error = frappe.get_traceback().replace("<", "&lt;").replace(">", "&gt;")
-        frappe.throw(f"Failed to send notification: {error}")
+        if "registration token" in str(e).lower() and "not a valid" in str(e).lower():
+            fcm_log.debug(f"Device {device or token[:12]} has a malformed token; removing it")
+            _remove_device(token, device)
+            return False
+        fcm_log.debug(f"Push to device {device or token[:12]} failed: {type(e).__name__}: {e}")
+        frappe.log_error(frappe.get_traceback(), "FFCM push failed")
+        return False
+
+    fcm_log.debug(f"Sent to device {device or token[:12]}: {response}")
+    frappe.msgprint(f"Successfully sent message: {response}")
+    return True
+
+
+def _remove_device(token, device=None):
+    names = [device] if device else frappe.get_all("FFCM Device", filters={"device_token": token}, pluck="name")
+    for name in names:
+        if frappe.db.exists("FFCM Device", name):
+            frappe.delete_doc("FFCM Device", name, ignore_permissions=True, force=True)
