@@ -79,6 +79,21 @@ def convert_message(message):
     return cleanmessage
 
 
+def replaces_older(data):
+    """With a "tag" in its data, a notification takes the place of the last one with that tag."""
+    tag = str((data or {}).get("tag") or "")
+    if not tag:
+        return {}
+    return {
+        "android": messaging.AndroidConfig(notification=messaging.AndroidNotification(tag=tag)),
+        # Apple allows 64 bytes.
+        "apns": messaging.APNSConfig(
+            headers={"apns-collapse-id": tag.encode()[:64].decode(errors="ignore")},
+            payload=messaging.APNSPayload(aps=messaging.Aps()),
+        ),
+    }
+
+
 def process_notification(token, doc, device=None):
     """Send doc to one token. True when Firebase accepted it; False when it didn't (logged, and a gone device
     is removed). Never raises for a Firebase error, so a caller looping over phones keeps going."""
@@ -90,7 +105,8 @@ def process_notification(token, doc, device=None):
 
     title = convert_message(doc.title)
     message = messaging.Message(
-        notification=messaging.Notification(title=title, body=body), token=token, data=data
+        notification=messaging.Notification(title=title, body=body), token=token, data=data,
+        **replaces_older(data)
     )
 
     try:
